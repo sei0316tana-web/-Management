@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>わくわく割り振り帳</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: キャラ別・実別・データの3画面。キャラごとに実の状態を確認する */
+:root{--bg:#eef1f7;--card:#fff;--fg:#1b2238;--sub:#5d6885;--line:#d3d9e8;--accent:#9a6b00;--gold:#f2b52b;--ongold:#241a00;--warn:#b3261e;--warnbg:#fdeceb;--ok:#17703f;
+--fire:#c62f25;--water:#1766c4;--wood:#25803a;--light:#8f6d00;--dark:#7437a8;
+--f:"M PLUS 1p",system-ui,-apple-system,"Hiragino Sans",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10152a;--card:#1a2140;--fg:#eef0fa;--sub:#a3acc9;--line:#313a60;--accent:#f6c650;--warn:#ff9b92;--warnbg:#3d1f2a;--ok:#6fd89b;--fire:#ff7a6e;--water:#6ab4ff;--wood:#6cd47f;--light:#f2d45c;--dark:#c995f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10152a;--card:#1a2140;--fg:#eef0fa;--sub:#a3acc9;--line:#313a60;--accent:#f6c650;--warn:#ff9b92;--warnbg:#3d1f2a;--ok:#6fd89b;--fire:#ff7a6e;--water:#6ab4ff;--wood:#6cd47f;--light:#f2d45c;--dark:#c995f5;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--f);touch-action:manipulation}
+.wrap{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 112px}
+h1{font-size:19px;margin:0 0 10px;font-weight:800}h2{font-size:15px;margin:18px 0 8px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+button{cursor:pointer;font-size:14px;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pri{background:var(--gold);border-color:var(--gold);color:var(--ongold);font-weight:800}
+.danger{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 10px;border-radius:99px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;min-width:0}
+.head{display:flex;gap:8px;align-items:center}.char-avatar{width:48px;height:48px;flex:none;border-radius:11px;object-fit:cover;border:1px solid var(--line);background:var(--bg)}.avatar-fallback{width:48px;height:48px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);font-weight:900;font-size:20px}
+.name{font-weight:800;font-size:15px;overflow-wrap:anywhere}.name-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}.kind-tag{display:inline-flex;align-items:center;border:1px solid transparent;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800;white-space:nowrap}.kind-limited{background:#fff2cf;color:#805600;border-color:#e7bd59}.kind-collab{background:#f2e5ff;color:#7437a8;border-color:#caa7ef}.kind-regular{background:#e3f0ff;color:#145b9c;border-color:#9fc7ef}.kind-other{background:#edf0f5;color:#536078;border-color:#cbd2df}.kind-filter{border-width:1px}.kind-filter[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
+.att{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-weight:800}
+.a火{color:var(--fire)}.a水{color:var(--water)}.a木{color:var(--wood)}.a光{color:var(--light)}.a闇{color:var(--dark)}
+.meta{font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.slot{border:1px dashed var(--line);border-radius:9px;padding:8px 9px;text-align:left;min-height:66px;background:transparent;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.slot.plan{border:1px solid var(--water);background:rgba(23,102,196,.07)}
+.slot.done{border:1.5px solid var(--gold);background:rgba(242,181,43,.13)}
+.slot b{display:block;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.slot small{color:var(--sub);font-size:11px}.slot.done small{color:var(--accent);font-weight:800}
+.slot-top{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--sub);font-size:10px}
+.slot-state{font-size:10px;font-weight:800;white-space:nowrap}.slot.done .slot-state{color:var(--accent)}.slot.plan .slot-state{color:var(--water)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 5px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-width:0}
+.stat-label{font-size:11px;color:var(--sub)}.stat-value{font-size:20px;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}
+.stat.done .stat-value{color:var(--accent)}.stat.plan .stat-value{color:var(--water)}.stat.empty .stat-value{color:var(--sub)}
+.filter-status{margin:8px 0}.filter-status .chips{gap:5px}.filter-status .chip{padding:5px 9px}.kind-summary{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.kind-summary .kind-tag{font-size:11px}.char-progress{margin-top:8px}.progress-line{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);margin-bottom:4px}.progress-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}.progress-done{height:100%;background:var(--gold)}.progress-plan{height:100%;background:var(--water)}
+.list-meta{font-size:12px;color:var(--sub);margin:7px 1px}
+.slot-caption{font-size:11px;color:var(--sub);margin-top:10px}
+details.card summary{cursor:pointer;font-weight:800}
+.flabel{font-size:12px;color:var(--sub);margin:8px 0 4px}
+.empty{text-align:center;padding:24px 12px}
+nav{position:fixed;left:50%;transform:translateX(-50%);width:min(736px,calc(100% - 24px));bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;padding:5px 8px;z-index:5;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+nav button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--sub);padding:8px 0}
+nav button[aria-current="page"]{color:var(--accent);font-weight:800;box-shadow:inset 0 -3px var(--gold)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);width:min(560px,calc(100% - 20px));max-height:86%;padding:14px;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0009}
+.field{display:grid;gap:4px;margin-top:10px}.field>span{font-size:12px;color:var(--sub)}
+.field input,.field select,textarea{width:100%}.file-pick{display:block;width:100%;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--bg);margin-top:8px}.hint{font-size:12px;color:var(--sub);line-height:1.55;margin-top:7px}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}
+.good{color:var(--ok);font-weight:800;margin-top:8px}
+.dup{color:var(--warn);font-size:12px;margin-top:4px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:9;max-width:90%}
+
+/* キャラ登録画面 */
+:root{--anti:#0b7a75;--super:#b4470f;--other:#5a4bb5;--onfill:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--anti:#4fd1c5;--super:#ffa05c;--other:#b3a6ff;--onfill:#10152a}}
+:root[data-theme="dark"]{--anti:#4fd1c5;--super:#ffa05c;--other:#b3a6ff;--onfill:#10152a}
+dialog.edit{padding:0;max-height:94%;height:94%}
+dialog.edit[open]{display:flex;flex-direction:column;overflow:hidden}
+.ehead,.efoot{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--card);flex:none}
+.ehead{justify-content:space-between;border-bottom:1px solid var(--line);font-size:16px}
+.efoot{border-top:1px solid var(--line)}
+.efoot button{min-height:48px;font-weight:800;font-size:15px;border-radius:12px}
+.ereset{flex:1;color:var(--warn);border:2px solid currentColor}.esave{flex:2;background:var(--anti);border-color:var(--anti);color:var(--onfill)}
+.ebody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 16px}
+.esec{margin-top:14px}
+.esec h3{font-size:13px;margin:0 0 7px;display:flex;align-items:baseline;gap:8px}.esec h3 small{font-weight:400;color:var(--sub);font-size:11px}
+.orbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center}
+.orb{width:52px;height:52px;border-radius:50%;padding:0;border:3px solid currentColor;font-size:20px;font-weight:900;background:var(--card)}
+.orb.a火{color:var(--fire)}.orb.a水{color:var(--water)}.orb.a木{color:var(--wood)}.orb.a光{color:var(--light)}.orb.a闇{color:var(--dark)}
+.orb[aria-pressed="true"]{background:currentColor;box-shadow:0 0 0 3px var(--bg),0 0 0 5px currentColor}
+.orb.a火[aria-pressed="true"]{background:var(--fire);color:var(--onfill)}.orb.a水[aria-pressed="true"]{background:var(--water);color:var(--onfill)}.orb.a木[aria-pressed="true"]{background:var(--wood);color:var(--onfill)}.orb.a光[aria-pressed="true"]{background:var(--light);color:var(--onfill)}.orb.a闇[aria-pressed="true"]{background:var(--dark);color:var(--onfill)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{min-height:42px;padding:4px 2px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:800}
+.esel{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 6px;margin-top:10px;font-size:12px;color:var(--sub);max-height:62px;overflow-y:auto;border-bottom:1px solid var(--line)}
+.g-anti{--c:var(--anti)}.g-super{--c:var(--super)}.g-other{--c:var(--other)}
+.g-anti h3,.g-super h3,.g-other h3{color:var(--c)}
+.abgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.abgrid.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ab{min-height:50px;padding:5px 3px;font-size:12px;font-weight:800;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;border:1px solid var(--line);border-bottom:3px solid var(--c);border-radius:10px}
+.ab[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--onfill)}
+.ab[aria-pressed="true"]::before{content:"✓ "}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>わくわく割り振り帳</h1>
+<main id="main"></main>
+</div>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const ATT=['火','水','木','光','闇'],HIT=['反射','貫通'],TYPE=['バランス','パワー','スピード','砲撃'];
+const RACES=['亜人','神','魔人','魔王','妖精','聖騎士','獣','ドラゴン','ロボット','サムライ','幻獣','妖怪','ユニバース','鉱物','魔族','幻妖'];
+const AB_GIMMICK=['アンチ重力バリア','アンチダメージウォール','アンチワープ','マインスイーパー','飛行','アンチブロック','アンチウィンド','アンチ魔法陣／ブースト','アンチ減速壁','アンチ転送壁','アンチ減速床','アンチマルチレイヤ'];
+const AB_SUPER=['超アンチ重力バリア','超アンチダメージウォール','超アンチワープ','超マインスイーパー','超アンチウィンド','超アンチ減速壁','超アンチ転送壁'];
+const AB_OTHER=['キラー','耐性','ブレイカー','SSターン','回復','状態異常回復','バリア','レーザーストップ','その他'];
+const ABIL=[...AB_GIMMICK,...AB_SUPER,...AB_OTHER];
+const AB_ALIAS={'AGB':'アンチ重力バリア','超AGB':'超アンチ重力バリア','ADW':'アンチダメージウォール','超ADW':'超アンチダメージウォール','AW':'アンチワープ','超AW':'超アンチワープ','アンチ魔法陣':'アンチ魔法陣／ブースト','魔法陣ブースト':'アンチ魔法陣／ブースト','アンチ魔法陣/ブースト':'アンチ魔法陣／ブースト'};
+const canon=a=>Object.hasOwn(AB_ALIAS,a)?AB_ALIAS[a]:a;
+const GRADES=['特EL','特L','特M','特','1級L','1級M','1級'];
+const KINDS=['限定','コラボ','恒常','その他'];
+const KIND_CLASS={'限定':'limited','コラボ':'collab','恒常':'regular','その他':'other'};
+const KIZUNA=['同族','撃種','戦型'].flatMap(k=>['加撃','加速','加命','加撃速','加速命','加命撃'].map(s=>k+'・'+s));
+const SOLO=['熱き友撃','ケガ減り','将命削り','兵命削り','一撃失心','速必殺','毒がまん','ちび癒し','ハート'];
+const QUEST=['学び','荒稼ぎ','スピクリ','Sランク','スコア稼ぎ'];
+const FRUITS=[...KIZUNA,...SOLO,...QUEST];
+/* 重複ルール(アルテマの重複一覧 2026-11-01更新に基づく) */
+const ONCE=new Set([...KIZUNA,'将命削り','兵命削り','ハート',...QUEST]);
+const KEY='waku-sheet-v1';
+const blank=()=>({chars:[],teams:[{name:'編成1',ids:[null,null,null,null]}]});
+let S=blank(),tab='sheet',teamNo=0,saveOK=true;
+let MONST_API='';try{MONST_API=localStorage.getItem('waku-monst-api')||''}catch(e){}
+let dbActiveDetail=null;
+const newF=()=>({q:'',kind:[],att:[],hit:[],type:[],race:[],abil:[],fruit:'',fav:false,status:'all',noUsed:false,noDup:false,open:false});
+let F=newF(),PF=newF();
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const uniq=a=>[...new Set(a)];
+const arr=v=>Array.isArray(v)?v:[];
+function validImageUrl(v){try{const u=new URL(String(v||''));return ['http:','https:'].includes(u.protocol)?u.href:''}catch(e){return ''}}
+function imageSearchLinks(name){const q=encodeURIComponent(String(name||'').trim()+' モンスト');return {gamewith:'https://www.google.com/search?tbm=isch&q='+encodeURIComponent('site:gamewith.jp モンスト '+String(name||'').trim()),game8:'https://www.google.com/search?tbm=isch&q='+encodeURIComponent('site:game8.jp モンスト '+String(name||'').trim()),web:'https://www.google.com/search?tbm=isch&q='+q}}
+function cleanChar(c){
+  const pick=(v,l)=>l.includes(v)?v:l[0];
+  const slots=arr(c.slots).slice(0,4).map(s=>({fruit:FRUITS.includes(s&&s.fruit)?s.fruit:'',grade:pick(s&&s.grade,['特L',...GRADES]),done:!!(s&&s.done&&FRUITS.includes(s.fruit))}));
+  if(!slots.length)slots.push({fruit:'',grade:'特L',done:false});
+  return{id:typeof c.id==='string'&&/^[a-z0-9]+$/i.test(c.id)?c.id:uid(),name:String(c.name||'名前なし').slice(0,60),kind:KINDS.includes(c.kind)?c.kind:'その他',att:pick(c.att,ATT),hit:pick(c.hit,HIT),type:pick(c.type,TYPE),race:String(c.race||'').trim().slice(0,30),abil:uniq(arr(c.abil).map(a=>canon(String(a).trim().slice(0,40))).filter(Boolean)),gimmicks:uniq(arr(c.gimmicks).map(a=>String(a).trim().slice(0,30)).filter(Boolean)),conditionalGimmicks:uniq(arr(c.conditionalGimmicks).map(a=>String(a).trim().slice(0,30)).filter(Boolean)),sourceUrl:validImageUrl(c.sourceUrl),fav:!!c.fav,memo:String(c.memo||'').slice(0,300),imageUrl:validImageUrl(c.imageUrl),slots};
+}
+function cleanState(d){
+  const chars=arr(d.chars).filter(c=>c&&typeof c==='object').map(cleanChar);
+  const seen=new Set();chars.forEach(c=>{if(seen.has(c.id))c.id=uid();seen.add(c.id)});
+  const teams=arr(d.teams).map((t,i)=>({name:String(t&&t.name||'編成'+(i+1)).slice(0,30),ids:[0,1,2,3].map(n=>seen.has(t&&t.ids&&t.ids[n])?t.ids[n]:null)}));
+  return{chars,teams:teams.length?teams:blank().teams};
+}
+function load(){try{const t=localStorage.getItem(KEY);if(t)S=cleanState(JSON.parse(t))}catch(e){saveOK=false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=true}catch(e){saveOK=false;toast('この環境では保存できません。データ画面でバックアップしてください')}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+const byId=id=>S.chars.find(c=>c.id===id);
+/* 超アンチ◯◯は、アンチ◯◯で絞り込んでも表示する */
+/* 「木属性キラー」などは「キラー」の絞り込みにも出す */
+const expand=a=>a.flatMap(x=>[x,...(x.startsWith('超')?[canon(x.slice(1))]:[]),...['キラー','耐性','ブレイカー'].filter(k=>x!==k&&x.includes(k))]);
+const fruitsOf=c=>c.slots.filter(s=>s.fruit);
+
+function match(c,f){
+  const own=expand(c.abil);
+  return(!f.q||(c.name+c.kind+c.memo+c.race+c.abil.join()).toLowerCase().includes(f.q.toLowerCase()))
+  &&(!f.kind.length||f.kind.includes(c.kind))
+  &&(!f.att.length||f.att.includes(c.att))&&(!f.hit.length||f.hit.includes(c.hit))
+  &&(!f.type.length||f.type.includes(c.type))&&(!f.race.length||f.race.includes(c.race))
+  &&f.abil.every(a=>own.includes(a))&&(!f.fruit||c.slots.some(s=>s.fruit===f.fruit))&&(!f.fav||c.fav)
+  &&(f.status==='all'||(f.status==='unassigned'&&c.slots.some(s=>!s.fruit))||(f.status==='planned'&&c.slots.some(s=>s.fruit&&!s.done))||(f.status==='done'&&c.slots.some(s=>s.fruit&&s.done))); 
+}
+/* 同じ名前で1つしか発動しない実の被り */
+function conflicts(members){
+  const map={};
+  members.forEach(c=>fruitsOf(c).forEach(s=>{if(ONCE.has(s.fruit))(map[s.fruit]=map[s.fruit]||[]).push(c.name+'('+s.grade+')')}));
+  const out=Object.entries(map).filter(([,v])=>v.length>1).map(([k,v])=>k+'が被っています: '+v.join('、')+'。効果は等級が一番高い1つだけです');
+  members.forEach(c=>{const n={};fruitsOf(c).forEach(s=>n[s.fruit]=(n[s.fruit]||0)+1);
+    Object.entries(n).forEach(([k,v])=>{if(v>1&&k!=='一撃失心'&&!ONCE.has(k))out.push(c.name+'に'+k+'が'+v+'個あります。発動するのは1つです')})});
+  return out;
+}
+
+const chip=(g,v,on,label)=>`<button class="chip" data-act="filter" data-g="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(label||v)}</button>`;
+const fruitOptions=(sel,none)=>`<option value="">${none}</option>`+[['絆の実',KIZUNA],['能力の実',SOLO],['クエスト効果',QUEST]].map(([l,list])=>`<optgroup label="${l}">${list.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('')}</optgroup>`).join('');
+function filterHTML(f){
+  const races=uniq(S.chars.map(c=>c.race).filter(Boolean)),abils=uniq(expand(S.chars.flatMap(c=>c.abil)));
+  const n=f.kind.length+f.att.length+f.hit.length+f.type.length+f.race.length+f.abil.length+(f.fruit?1:0)+(f.fav?1:0)+(f.status!=='all'?1:0);
+  const grp=(label,g,list)=>list.length?`<div class="flabel">${label}</div><div class="chips">${list.map(v=>chip(g,v,f[g].includes(v))).join('')}</div>`:'';
+  return`<input id="q" type="search" placeholder="キャラ名・メモで検索" value="${esc(f.q)}" aria-label="検索" style="width:100%">
+  <div class="filter-status"><div class="flabel">キャラの状態</div><div class="chips">${chip('status','all',f.status==='all','すべて')}${chip('status','unassigned',f.status==='unassigned','空き枠あり')}${chip('status','planned',f.status==='planned','予約あり')}${chip('status','done',f.status==='done','装着済みあり')}</div></div>
+  <details class="card" id="fbox" ${f.open?'open':''}><summary>属性・撃種・アビリティなどで絞り込む${n?'（'+n+'件の条件）':''}</summary>
+  ${grp('属性','att',ATT)}${grp('撃種','hit',HIT)}${grp('戦型','type',TYPE)}${grp('種族','race',races)}${grp('アビリティ（選んだもの全部を持つキャラ）','abil',abils)}
+  <div class="flabel">付けている実</div><select id="ffruit" aria-label="付けている実">${fruitOptions(f.fruit,'指定なし')}</select>
+  <div class="chips" style="margin-top:10px">${chip('fav','1',f.fav,'★よく使うだけ')}<button class="chip" data-act="clear">条件を消す</button></div></details>`;
+}
+function kindBadge(c){const k=KINDS.includes(c.kind)?c.kind:'その他';return`<span class="kind-tag kind-${KIND_CLASS[k]}">${k}</span>`}
+function head(c){return`${c.imageUrl?`<img class="char-avatar" src="${esc(c.imageUrl)}" alt="${esc(c.name)}" loading="lazy" onerror="this.outerHTML='<span class=\'avatar-fallback\'>${esc(c.name.slice(0,1))}</span>'">`:`<span class="avatar-fallback">${esc(c.name.slice(0,1))}</span>`}<span class="att a${c.att}">${c.att}</span><div class="grow"><div class="name-row"><div class="name">${esc(c.name)}</div>${kindBadge(c)}</div><div class="meta">${esc([c.hit,c.type,c.race].filter(Boolean).join(' / '))}${c.abil.length?'<br>'+esc(c.abil.join('・')):''}${c.gimmicks.length?'<br>ギミック：'+esc(c.gimmicks.join('・')):''}${c.conditionalGimmicks.length?'<br>条件付き：'+esc(c.conditionalGimmicks.join('・')):''}</div></div>`}
+function progressHTML(c){const total=c.slots.length,done=c.slots.filter(s=>s.fruit&&s.done).length,plan=c.slots.filter(s=>s.fruit&&!s.done).length,empty=total-done-plan;const d=total?done/total*100:0,p=total?plan/total*100:0;return`<div class="char-progress"><div class="progress-line"><span>厳選済み ${done}/${total} ・ 予約 ${plan} ・ 空き ${empty}</span><span>${Math.round((done+plan)/Math.max(1,total)*100)}%設定</span></div><div class="progress-bar"><span class="progress-done" style="width:${d}%"></span><span class="progress-plan" style="width:${p}%"></span></div></div>`}
+function slotHTML(c,i){const s=c.slots[i],state=!s.fruit?'empty':s.done?'done':'plan';return`<button class="slot ${state}" data-act="slot" data-id="${c.id}" data-i="${i}" aria-label="${esc(c.name)} 枠${i+1}: ${s.fruit?esc(s.fruit)+' '+s.grade+(s.done?' 装着済み':' 予約中'):'未設定。タップして予約'}"><span class="slot-top"><span>枠${i+1}</span><span class="slot-state">${s.fruit?(s.done?'装着済み':'予約中'):'未設定'}</span></span>${s.fruit?`<b>${esc(s.fruit)}</b><small>${esc(s.grade)}</small>`:`<b>＋ 実を予約する</b><small>タップして実を選択</small>`}</button>`}
+
+function sheetList(){
+  const kindOrder={'限定':0,'コラボ':1,'恒常':2,'その他':3};const list=S.chars.filter(c=>match(c,F)).sort((a,b)=>(kindOrder[a.kind]??9)-(kindOrder[b.kind]??9)||Number(b.fav)-Number(a.fav)||a.name.localeCompare(b.name,'ja')); 
+  const all=S.chars.flatMap(c=>c.slots),done=all.filter(s=>s.fruit&&s.done).length,plan=all.filter(s=>s.fruit&&!s.done).length,empty=all.filter(s=>!s.fruit).length;
+  const stats=`<div class="stats"><div class="stat done"><div class="stat-label">ゲーム内に装着済み</div><div class="stat-value">${done}</div></div><div class="stat plan"><div class="stat-label">付ける予定</div><div class="stat-value">${plan}</div></div><div class="stat empty"><div class="stat-label">未設定の枠</div><div class="stat-value">${empty}</div></div></div>`;
+  const kindCounts=KINDS.map(k=>({k,n:S.chars.filter(c=>c.kind===k).length}));
+  const kindSummary=`<div class="kind-summary" aria-label="キャラ分類で絞り込み">${kindCounts.map(x=>`<button class="chip kind-tag kind-${KIND_CLASS[x.k]} kind-filter" data-act="filter" data-g="kind" data-v="${x.k}" aria-pressed="${F.kind.includes(x.k)}">${x.k} ${x.n}</button>`).join('')}</div>`;
+  return stats+kindSummary+`<div class="list-meta">${list.length} / ${S.chars.length}体を表示</div>`+(list.map(c=>`<article class="card"><div class="head">${head(c)}
+  <button data-act="fav" data-id="${c.id}" aria-label="よく使う" aria-pressed="${c.fav}">${c.fav?'★':'☆'}</button><button data-act="edit" data-id="${c.id}">編集</button></div>${progressHTML(c)}
+  <div class="slot-caption">わくわくの実：装着済み・予約中・未設定</div><div class="slots">${c.slots.map((_,i)=>slotHTML(c,i)).join('')}</div>${c.memo?`<div class="meta" style="margin-top:7px">メモ：${esc(c.memo)}</div>`:''}</article>`).join('')||'<div class="card empty">条件に合うキャラがいません。検索や絞り込み条件を減らしてください。</div>');
+}
+function sheetView(){
+  if(!S.chars.length)return`<div class="card empty"><p>まだキャラがいません。キャラを登録すると、実の装着状況と予約を一覧で管理できます。</p><div class="row" style="justify-content:center"><button class="pri" data-act="add">キャラを登録</button><button data-act="sample">見本で試す</button></div></div>`;
+  return`<div class="row" style="margin-bottom:8px"><button class="pri grow" data-act="add">＋ キャラを登録</button></div>${filterHTML(F)}<div id="list">${sheetList()}</div>`;
+}
+function teamView(){
+  const t=S.teams[teamNo]||S.teams[teamNo=0],mem=t.ids.map(byId),real=mem.filter(Boolean),bad=conflicts(real);
+  const others=id=>S.teams.filter((x,i)=>i!==teamNo&&x.ids.includes(id)).map(x=>x.name);
+  const key={'同族':'race','撃種':'hit','戦型':'type'};
+  const bonds=real.flatMap(c=>fruitsOf(c).filter(s=>KIZUNA.includes(s.fruit)).map(s=>{const k=key[s.fruit.split('・')[0]];const hit=real.filter(m=>m===c||(c[k]&&m[k]===c[k]));return`<div class="meta">${esc(c.name)}の<b>${s.fruit}</b>（${esc(c[k]||'種族未入力')}）→ ${hit.length}体に効果: ${esc(hit.map(m=>m.name).join('、'))}</div>`}));
+  const cover={};real.forEach(c=>uniq(expand(c.abil)).forEach(a=>cover[a]=(cover[a]||0)+1));
+  return`<div class="row"><select id="tsel" class="grow" aria-label="編成を選ぶ">${S.teams.map((x,i)=>`<option value="${i}" ${i===teamNo?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button data-act="tadd">＋編成</button></div>
+  <div class="row" style="margin-top:8px"><input id="tname" class="grow" value="${esc(t.name)}" maxlength="30" aria-label="編成の名前"><button class="danger" data-act="tdel">${S.teams.length>1?'削除':'空にする'}</button></div>
+  ${mem.map((c,i)=>c?`<article class="card"><div class="head">${head(c)}<button data-act="pick" data-i="${i}">変更</button><button data-act="unpick" data-i="${i}">外す</button></div><div class="slots">${c.slots.map((_,n)=>slotHTML(c,n)).join('')}</div>${others(c.id).length?`<div class="dup">この個体は「${esc(others(c.id).join('、'))}」でも使っています</div>`:''}</article>`:`<button class="card slot" style="width:100%;min-height:56px" data-act="pick" data-i="${i}">＋ ${i+1}体目を選ぶ</button>`).join('')}
+  <h2>実の被りチェック</h2>${!real.length?'<div class="meta">キャラを入れると自動でチェックします。</div>':bad.length?bad.map(x=>`<div class="alert">${esc(x)}</div>`).join(''):'<div class="good">✓ 無駄になる実の被りはありません</div>'}
+  ${bonds.length?'<h2>絆の実が効くキャラ</h2>'+bonds.join(''):''}
+  ${real.length?`<h2>アビリティの対応数</h2><div class="chips">${Object.entries(cover).map(([a,n])=>`<span class="chip card" style="margin:0">${esc(a)} ${n}/${real.length}</span>`).join('')||'<span class="meta">未入力</span>'}</div>`:''}`;
+}
+function fruitView(){
+  const rows=FRUITS.map(f=>({f,list:S.chars.flatMap(c=>c.slots.filter(s=>s.fruit===f).map(s=>({c,s})))}));
+  const used=rows.filter(r=>r.list.length),none=rows.filter(r=>!r.list.length);
+  return`<div class="meta">実ごとに、誰に付いているか・誰に付ける予定かを確認できます。</div>${used.map(r=>`<section class="card"><b>${esc(r.f)}</b> <span class="meta">${r.list.length}枠（装着済み${r.list.filter(x=>x.s.done).length}・予約中${r.list.filter(x=>!x.s.done).length}）</span>${r.list.sort((a,b)=>GRADES.indexOf(a.s.grade)-GRADES.indexOf(b.s.grade)).map(x=>`<div class="head" style="margin-top:7px"><span class="att a${x.c.att}">${x.c.att}</span><span class="grow"><span>${esc(x.c.name)}</span> ${kindBadge(x.c)}</span><span class="meta">${esc(x.s.grade)}・${x.s.done?'装着済み':'予約中'}</span></div>`).join('')}</section>`).join('')||'<div class="card empty">まだ実を割り振っていません。キャラ別画面で枠をタップして予約できます。</div>'}
+  <h2>まだ誰にも割り振っていない実</h2><div class="meta">${none.map(r=>r.f).join('、')||'なし'}</div>`;
+}
+const PROMPT=`添付するのはモンストのキャラ詳細画面のスクショです。読み取って、下の形式のJSONだけを返してください。画像で確認できない項目は推測せず省略してください。キャラ分類は画像だけで判断できない場合は省略してください。
+{"chars":[{"name":"キャラ名","kind":"限定|コラボ|恒常|その他","att":"火|水|木|光|闇","hit":"反射|貫通","type":"バランス|パワー|スピード|砲撃","race":"種族","abil":["${ABIL.slice(0,4).join('","')}"],"slots":[{"fruit":"実の名前","grade":"${GRADES.join('|')}","done":true}]}]}
+slotsは英雄の証の数だけ作り、空きは{"fruit":""}にしてください。
+アビリティは次の表記を使ってください（キラーなど詳しい名前があるものや、一覧に無いものは画面の表記のまま）: ${ABIL.join('、')}。
+実の名前は次から選んでください: ${FRUITS.join('、')}`;
+function dataView(){
+  return`${saveOK?'':'<div class="alert">この環境では自動保存ができません。バックアップを保存してください。</div>'}
+  <h2>モンスト情報の自動取得</h2><div class="card"><div>キャラ登録画面で名前または図鑑No.を検索すると、画像候補・属性・撃種・戦型・種族・アビリティ・ギミック対応を取得します。</div><label class="field"><span>中継APIのURL（初回のみ設定）</span><input id="api-url" type="url" placeholder="https://xxxx.workers.dev" value="${esc(MONST_API)}"></label><div class="row" style="margin-top:8px"><button class="pri" data-act="saveapi">接続先を保存</button><a class="chip" href="https://game.technophere.com/monst/characters/" target="_blank" rel="noopener noreferrer">データ元を見る</a></div><div class="hint">このHTMLから攻略サイトへ直接情報を読み込む公開APIは確認できなかったため、中継APIを使います。付属の「wakuwaku_monst_proxy_worker.js」をCloudflare Workersに登録して発行されたURLをここに保存してください。APIを設置するまでは自動検索は使えません。</div></div>
+  <h2>スマホ・PC間でデータを移す</h2><div class="card"><b>① この端末からファイルに保存</b><div class="hint">キャラ情報と実の予約状況をJSONファイルにします。</div><div class="row" style="margin-top:9px"><button class="pri grow" data-act="export">引き継ぎファイルを保存</button></div><div class="hint">② 保存したファイルをiCloud Drive・Google Drive・OneDriveなどに置くか、自分宛てに送ります。<br>③ もう一方の端末でこのアプリを開き、下からファイルを読み込みます。</div>
+  <label class="file-pick"><b>引き継ぎファイルを読み込む</b><input id="backupFile" type="file" accept=".json,application/json" style="display:block;width:100%;margin-top:8px"></label><div class="hint">同じキャラIDは更新し、新しいキャラは追加します。既存データを消さずに取り込めます。完全に置き換えたい場合は、下のテキスト復元を使ってください。</div></div>
+  <h2>スクショからキャラを取り込む</h2><div class="card"><div>1. 依頼文をコピーする<br>2. AIのチャットに貼り、キャラ詳細のスクショを添付して送る<br>3. 返ってきたJSONを下の欄に貼って「追加する」</div><div class="row" style="margin-top:8px"><button data-act="copyp">依頼文をコピー</button></div>
+  <textarea id="imp" rows="5" style="margin-top:8px" placeholder="ここに貼り付け" aria-label="取り込むデータ"></textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="imp">追加する</button></div><div class="hint">分類は画像だけでは正確に判定しにくいため、取り込み後にキャラ編集から設定してください。</div></div>
+  <h2>テキストでバックアップ・復元</h2><div class="card"><div class="hint">コピーしたJSONをメモなどに保存しておけます。復元すると現在のデータを置き換えます。</div>
+  <div class="row" style="margin-top:8px"><button class="pri" data-act="backup">バックアップをコピー</button></div>
+  <textarea id="bk" rows="4" style="margin-top:8px" placeholder="復元するときはバックアップをここに貼り付け" aria-label="バックアップ"></textarea><div class="row" style="margin-top:8px"><button data-act="restore">この内容で復元（今のデータは置き換え）</button></div></div>
+  <h2>このデータを消す</h2><button class="danger" data-act="wipe">全データを削除</button>`;
+}
+const VIEWS={sheet:['キャラ別',sheetView],fruit:['実別一覧',fruitView],data:['データ',dataView]};
+function render(){
+  $('#main').innerHTML=VIEWS[tab][1]();
+  $('#nav').innerHTML=Object.entries(VIEWS).map(([k,[l]])=>`<button data-act="tab" data-v="${k}" ${k===tab?'aria-current="page"':''}>${l}</button>`).join('');
+}
+
+/* ダイアログ */
+const dlg=$('#dlg');let mode=null,draft=null,slotRef=null,pickI=0;
+function openDlg(m,html){mode=m;dlg.className=m==='edit'?'edit':'';dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+const closeDlg=()=>{mode=null;dlg.close()};
+const abLabel=a=>esc(a).replace(/^(超?アンチ)/,'$1<wbr>').replace('マインスイーパー','マイン<wbr>スイーパー').replace('／','／<wbr>').replace('レーザー','レーザー<wbr>').replace('状態異常','状態異常<wbr>');
+const abBtn=a=>`<button type="button" class="ab" data-act="eabil" data-v="${esc(a)}" aria-pressed="${draft.abil.includes(a)}">${abLabel(a)}</button>`;
+const seg=(key,list,val,cls)=>`<div class="seg ${cls||''}" role="group">${list.map(v=>`<button type="button" data-act="eset" data-k="${key}" data-v="${v}" aria-pressed="${String(v)===String(val)}">${v}</button>`).join('')}</div>`;
+const sec=(title,body,cls,note)=>`<section class="esec ${cls||''}"><h3>${title}${note?`<small>${note}</small>`:''}</h3>${body}</section>`;
+function selText(){return draft.abil.length?'選択中 '+draft.abil.length+'個：'+draft.abil.join('、'):'アビリティはまだ選んでいません'}
+function editHTML(){
+  const c=draft;
+  const custom=uniq([...S.chars.flatMap(x=>x.abil),...c.abil]).filter(a=>!ABIL.includes(a));
+  return`<div class="ehead"><b>${byId(c.id)?'キャラを編集':'キャラを登録'}</b><button type="button" data-act="close">閉じる</button></div>
+  <div class="ebody">
+  ${sec('名前',`<div class="row"><input id="e-name" class="grow" maxlength="60" value="${esc(c.name)}" placeholder="名前または図鑑No." aria-label="名前または図鑑No."><button type="button" class="pri" data-act="dbsearch">図鑑から検索</button></div><div id="db-status" class="hint">検索して形態を選ぶと、画像や能力が自動で入ります。</div><div id="db-results"></div>`)}
+  ${sec('属性',`<div class="orbs" role="group">${ATT.map(a=>`<button type="button" class="orb a${a}" data-act="eset" data-k="att" data-v="${a}" aria-pressed="${c.att===a}">${a}</button>`).join('')}</div>`)}
+  ${sec('撃種・戦型・種族',`${seg('hit',HIT,c.hit,'two')}${seg('type',TYPE,c.type)}<input id="e-race" list="races" value="${esc(c.race)}" placeholder="種族（選ぶか入力）" aria-label="種族" style="width:100%;margin-top:8px"><datalist id="races">${uniq([...RACES,...S.chars.map(x=>x.race).filter(Boolean)]).map(r=>`<option value="${esc(r)}">`).join('')}</datalist>`)}
+  <div id="e-sel" class="esel" aria-live="polite">${esc(selText())}</div>
+  ${sec('アンチアビリティ',`<div class="abgrid">${AB_GIMMICK.map(abBtn).join('')}</div>`,'g-anti','ギミック対応')}
+  ${sec('超アンチアビリティ',`<div class="abgrid">${AB_SUPER.map(abBtn).join('')}</div>`,'g-super')}
+  ${sec('そのほかの能力',`<div class="abgrid">${AB_OTHER.map(abBtn).join('')}</div>${custom.length?`<div class="flabel">追加した能力</div><div class="abgrid wide">${custom.map(abBtn).join('')}</div>`:''}<div class="row" style="margin-top:9px"><input id="e-new" class="grow" placeholder="詳しい名前（例: 木属性キラー）" aria-label="追加する能力名"><button type="button" data-act="eadd">追加</button></div>`,'g-other')}
+  <div class="card"><b>ギミック対応（自動取得）</b><div class="hint">通常アビリティで対応：${c.gimmicks.length?esc(c.gimmicks.join('・')):'未取得'}</div><div class="hint">ゲージ・コネクトで条件付き対応：${c.conditionalGimmicks.length?esc(c.conditionalGimmicks.join('・')):'未取得'}</div>${c.sourceUrl?`<div class="hint"><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">取得元のキャラ詳細を見る</a></div>`:''}</div>
+  ${sec('キャラ分類',seg('kind',KINDS,c.kind))}
+  ${sec('英雄の証',seg('n',[1,2,3,4],c.keep),'','実を付けられる枠の数')}
+  ${sec('メモ',`<input id="e-memo" maxlength="300" value="${esc(c.memo)}" placeholder="使うクエストなど" aria-label="メモ" style="width:100%">`)}
+  <details class="card"><summary>顔アイコン画像${c.imageUrl?'（設定済み）':'（任意）'}</summary><input id="e-image" type="url" placeholder="https://..." value="${esc(c.imageUrl||'')}" aria-label="顔アイコン画像URL" style="width:100%;margin-top:8px">${c.imageUrl?`<div class="row" style="margin-top:7px"><img class="char-avatar" src="${esc(c.imageUrl)}" alt="画像プレビュー"><span class="meta">画像プレビュー</span></div>`:''}</details>
+  ${byId(c.id)?'<button type="button" class="danger" data-act="del" style="width:100%;margin-top:14px">このキャラを削除</button>':''}
+  </div>
+  <div class="efoot"><button type="button" class="ereset" data-act="ereset">リセット</button><button type="button" class="esave" data-act="esave">決定して保存</button></div>`;
+}
+function readDraft(){
+  const v=id=>$('#'+id).value;
+  Object.assign(draft,{name:v('e-name').trim(),imageUrl:v('e-image').trim(),race:v('e-race').trim(),memo:v('e-memo')});
+  while(draft.slots.length<draft.keep)draft.slots.push({fruit:'',grade:'特L',done:false});
+}
+function redrawEdit(){const y=dlg.scrollTop;dlg.innerHTML=editHTML();dlg.scrollTop=y}
+function startEdit(id){
+  draft=id?JSON.parse(JSON.stringify(byId(id))):cleanChar({slots:[{},{}]});
+  if(!id)draft.name='';
+  draft.keep=draft.slots.length;dbActiveDetail=null;openDlg('edit',editHTML());
+}
+function slotDlg(){
+  const c=byId(slotRef.id),s=c.slots[slotRef.i];
+  openDlg('slot',`<b>${esc(c.name)}　枠${slotRef.i+1}</b>
+  <label class="field"><span>実</span><select id="s-fruit">${fruitOptions(s.fruit,'空き')}</select></label>
+  <label class="field"><span>等級（予定のときは目標の等級）</span><select id="s-grade">${GRADES.map(g=>`<option ${g===s.grade?'selected':''}>${g}</option>`).join('')}</select></label>
+  <label class="row" style="margin-top:12px"><input type="checkbox" id="s-done" ${s.done?'checked':''}> ゲーム内に装着済み（チェックを外すと予約中）</label>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button data-act="close">やめる</button><button class="pri" data-act="ssave">決定</button></div>`);
+}
+function pickList(){
+  const t=S.teams[teamNo],mates=t.ids.filter((id,i)=>id&&i!==pickI).map(byId);
+  const usedElse=new Set(S.teams.filter((_,i)=>i!==teamNo).flatMap(x=>x.ids));
+  const list=S.chars.filter(c=>match(c,PF)&&!mates.includes(c)&&!(PF.noUsed&&usedElse.has(c.id))).map(c=>({c})).filter(x=>!PF.noDup||!addsDup(mates,x.c)).sort((a,b)=>addsDup(mates,a.c)-addsDup(mates,b.c)||b.c.fav-a.c.fav);
+  return list.map(({c})=>`<article class="card"><div class="head">${head(c)}<button class="pri" data-act="choose" data-id="${c.id}">入れる</button></div><div class="meta" style="margin-top:4px">実: ${fruitsOf(c).map(s=>s.fruit+' '+s.grade).join('、')||'なし'}</div>${addsDup(mates,c)?`<div class="dup">⚠ 入れると被ります: ${esc(dupNames(mates,c).join('、'))}</div>`:''}${usedElse.has(c.id)?'<div class="dup">別の編成で使用中</div>':''}</article>`).join('')||'<div class="card empty">条件に合うキャラがいません。</div>';
+}
+function dupNames(mates,c){
+  const have=new Set(mates.flatMap(m=>fruitsOf(m).map(s=>s.fruit))),seen=new Set(),out=[];
+  fruitsOf(c).forEach(({fruit:f})=>{if((ONCE.has(f)&&(have.has(f)||seen.has(f)))||(f!=='一撃失心'&&seen.has(f)))out.push(f);seen.add(f)});
+  return uniq(out);
+}
+const addsDup=(m,c)=>dupNames(m,c).length>0;
+function pickHTML(){return`<div class="row"><b class="grow">${pickI+1}体目を選ぶ</b><button data-act="close">閉じる</button></div>
+  <div class="chips" style="margin:10px 0">${chip('noDup','1',PF.noDup,'実が被らないキャラだけ')}${chip('noUsed','1',PF.noUsed,'他の編成で使用中は隠す')}</div>${filterHTML(PF)}<div id="plist">${pickList()}</div>`}
+
+async function copy(text,box){
+  try{await navigator.clipboard.writeText(text);toast('コピーしました')}
+  catch(e){const el=$(box);el.value=text;el.focus();el.select();toast('欄に表示しました。長押しでコピーしてください')}
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');const raw=JSON.parse(t.slice(a,b+1));const d=raw&&raw.data&&raw.app==='waku-sheet-backup'?raw.data:raw;if(!Array.isArray(d.chars))throw 0;return d}
+function exportBackup(){const payload={app:'waku-sheet-backup',version:2,exportedAt:new Date().toISOString(),data:S};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='waku-sheet-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('引き継ぎファイルを保存しました')}
+function mergeImportedData(d){const incoming=arr(d.chars).filter(c=>c&&typeof c==='object').map(cleanChar);if(!incoming.length)throw 0;const map=new Map(S.chars.map(c=>[c.id,c]));let added=0,updated=0;incoming.forEach(c=>{if(map.has(c.id))updated++;else added++;map.set(c.id,c)});S=cleanState({...S,chars:[...map.values()]});save();tab='sheet';F=newF();render();toast(`追加 ${added}体・更新 ${updated}体`)}
+function readFileText(file){if(file.text)return file.text();return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(r.error);r.readAsText(file)})}
+const armed=new WeakSet();
+function confirmTap(el){if(armed.has(el))return true;armed.add(el);el.textContent='もう一度押すと実行';return false}
+
+function apiRoot(){return String(MONST_API||'').trim().replace(/\/+$/,'')}
+async function callMonstApi(path){const base=apiRoot();if(!base)throw new Error('先に「データ」画面で中継APIのURLを設定してください。');const r=await fetch(base+path,{method:'GET',headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('API接続エラー（'+r.status+'）');const d=await r.json();if(d.error)throw new Error(d.error);return d}
+function dbStatus(msg,error=false){const el=$('#db-status');if(el){el.textContent=msg;el.style.color=error?'var(--warn)':'var(--sub)'}}
+async function dbSearch(){
+  const q=$('#e-name')?.value.trim();if(!q){dbStatus('キャラ名または図鑑No.を入力してください。',true);return}
+  const box=$('#db-results');if(box)box.innerHTML='';dbStatus('図鑑を検索中です。初回は一覧を10ページずつ確認します。');
+  try{
+    const all=[];let batches=1;
+    for(let batch=0;batch<batches;batch++){
+      dbStatus('図鑑を確認中：'+(batch+1)+' / '+batches+' 回目');
+      const d=await callMonstApi('/search?q='+encodeURIComponent(q)+'&batch='+batch);batches=Math.max(1,Number(d.batches)||1);all.push(...arr(d.results));
+    }
+    const seen=new Set();const list=all.filter(x=>{if(seen.has(x.id))return false;seen.add(x.id);return true;});
+    const nq=q.normalize('NFKC').toLowerCase().replace(/[\s　・･（）()「」『』【】]/g,'');
+    list.sort((a,b)=>{const rank=x=>{const n=String(x.name||'').normalize('NFKC').toLowerCase().replace(/[\s　・･（）()「」『』【】]/g,'');const no=String(x.no||'').normalize('NFKC');return n===nq||no===nq?0:n.startsWith(nq)?1:2};return rank(a)-rank(b)||Number(b.no)-Number(a.no)});
+    if(!list.length){dbStatus('候補が見つかりませんでした。名前の一部、または図鑑No.で試してください。',true);return}
+    dbStatus(list.length+'件の候補が見つかりました。使いたいキャラを選択してください。');
+    box.innerHTML=list.slice(0,24).map(x=>`<div class="card" style="display:flex;align-items:center;gap:9px;margin-top:7px"><img class="char-avatar" src="${esc(x.imageUrl||'')}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="grow" style="min-width:0"><b>${esc(x.name||x.label||'候補')}</b><div class="meta">${esc(x.form||'')} ${x.no?'・図鑑No.'+esc(x.no):''} ${esc([x.att,x.hit,x.type,x.race].filter(Boolean).join(' / '))}</div><div class="meta">${esc(x.gimmickSummary||'')}</div></div><button data-act="dbdetail" data-id="${esc(x.id)}">形態を見る</button></div>`).join('');
+  }catch(e){dbStatus(e.message||'検索に失敗しました。APIのURLと接続状態を確認してください。',true)}
+}
+async function dbDetail(el){
+  const id=el.dataset.id;dbStatus('キャラの形態・能力情報を読み込んでいます。');
+  try{const d=await callMonstApi('/detail?id='+encodeURIComponent(id));dbActiveDetail=d;const list=arr(d.forms);if(!list.length)throw new Error('形態情報を取得できませんでした。');
+    $('#db-results').innerHTML=`<div class="card"><b>${esc(d.name||'キャラ')} の形態を選択</b><div class="hint">使いたい形態を選ぶと、その形態の画像・能力・ギミックを登録欄に反映します。</div><div class="slots">${list.map((f,i)=>`<div class="card" style="margin:0;padding:8px;text-align:center"><img src="${esc(f.imageUrl||'')}" alt="${esc(f.form||'')}" style="width:70px;height:70px;object-fit:contain;border-radius:9px" onerror="this.style.display='none'"><div style="font-weight:800;font-size:12px">${esc(f.form||'形態')}</div><div class="meta">No.${esc(f.no||'')}・${esc([f.att,f.hit,f.type,f.race].filter(Boolean).join(' / '))}</div><button style="margin-top:6px" data-act="dbform" data-i="${i}">この形態を使用</button></div>`).join('')}</div></div>`;
+    dbStatus('形態候補を取得しました。');
+  }catch(e){dbStatus(e.message||'詳細情報を取得できませんでした。',true)}
+}
+function applyDbForm(el){
+  const f=dbActiveDetail?.forms?.[Number(el.dataset.i)];if(!f)return;readDraft();
+  draft.name=dbActiveDetail.name||draft.name;draft.att=ATT.includes(f.att)?f.att:draft.att;draft.hit=HIT.includes(f.hit)?f.hit:draft.hit;
+  const t=String(f.type||'').replace(/^超/,'');draft.type=TYPE.includes(t)?t:draft.type;draft.race=String(f.race||draft.race).slice(0,30);
+  draft.abil=uniq([...(f.abilities||[]),...(f.gaugeAbilities||[]),...(f.connectAbilities||[])].map(x=>canon(String(x).trim())).filter(Boolean));
+  draft.gimmicks=arr(f.gimmicks);draft.conditionalGimmicks=arr(f.conditionalGimmicks);draft.imageUrl=validImageUrl(f.imageUrl);draft.sourceUrl=validImageUrl(dbActiveDetail.url);
+  redrawEdit();dbStatus('情報を反映しました。内容を確認して「保存」を押してください。');
+}
+
+const ACT={
+  tab:el=>{tab=el.dataset.v;render();scrollTo(0,0)},
+  add:()=>startEdit(),
+  edit:el=>startEdit(el.dataset.id),
+  eset:el=>{const k=el.dataset.k,v=el.dataset.v;if(k==='n')draft.keep=+v;else draft[k]=v;[...el.parentNode.children].forEach(b=>b.setAttribute('aria-pressed',b===el))},
+  ereset:el=>{if(!confirmTap(el))return;startEdit(byId(draft.id)?draft.id:null)},
+  close:closeDlg,
+  saveapi:()=>{const v=$('#api-url').value.trim();if(v&&!/^https:\/\//i.test(v)){toast('https:// から始まるAPI URLを入力してください');return}MONST_API=v.replace(/\/+$/,'');try{localStorage.setItem('waku-monst-api',MONST_API)}catch(e){}toast(MONST_API?'中継APIの接続先を保存しました':'接続先を解除しました')},
+  dbsearch:()=>dbSearch(),
+  dbdetail:el=>dbDetail(el),
+  dbform:el=>applyDbForm(el),
+  eabil:el=>{const v=el.dataset.v,i=draft.abil.indexOf(v);i<0?draft.abil.push(v):draft.abil.splice(i,1);el.setAttribute('aria-pressed',i<0);$('#e-sel').textContent=selText()},
+  eadd:()=>{const v=canon($('#e-new').value.trim().slice(0,40));if(!v)return;readDraft();if(!draft.abil.includes(v))draft.abil.push(v);redrawEdit()},
+  esave:()=>{readDraft();if(!draft.name){toast('名前を入れてください');return}const extra=$('#e-new').value.trim();if(extra)draft.abil.push(extra);draft.slots.length=draft.keep;const c=cleanChar(draft),i=S.chars.findIndex(x=>x.id===c.id);i<0?S.chars.unshift(c):S.chars[i]=c;save();closeDlg();render()},
+  del:el=>{if(!confirmTap(el))return;S.chars=S.chars.filter(c=>c.id!==draft.id);S=cleanState(S);save();closeDlg();render()},
+  fav:el=>{const c=byId(el.dataset.id);c.fav=!c.fav;save();render()},
+  slot:el=>{slotRef={id:el.dataset.id,i:+el.dataset.i};slotDlg()},
+  ssave:()=>{const s=byId(slotRef.id).slots[slotRef.i];s.fruit=$('#s-fruit').value;s.grade=$('#s-grade').value;s.done=!!s.fruit&&$('#s-done').checked;save();closeDlg();render()},
+  filter:el=>{const f=mode==='pick'?PF:F,g=el.dataset.g,v=el.dataset.v;if(g==='status')f.status=v;else if(Array.isArray(f[g])){const i=f[g].indexOf(v);i<0?f[g].push(v):f[g].splice(i,1)}else f[g]=!f[g];refilter()},
+  clear:()=>{if(mode==='pick'){PF=newF();PF.open=true}else{F=newF();F.open=true}refilter()},
+  pick:el=>{pickI=+el.dataset.i;openDlg('pick',pickHTML())},
+  choose:el=>{S.teams[teamNo].ids[pickI]=el.dataset.id;save();closeDlg();render()},
+  unpick:el=>{S.teams[teamNo].ids[+el.dataset.i]=null;save();render()},
+  tadd:()=>{S.teams.push({name:'編成'+(S.teams.length+1),ids:[null,null,null,null]});teamNo=S.teams.length-1;save();render()},
+  tdel:el=>{if(!confirmTap(el))return;if(S.teams.length>1)S.teams.splice(teamNo,1);else S.teams[0].ids=[null,null,null,null];teamNo=0;save();render()},
+  sample:()=>{const s=(fruit,done)=>({fruit,grade:'特L',done});S.chars=[
+    {name:'見本キャラA',kind:'限定',att:'火',hit:'反射',type:'砲撃',race:'亜人',abil:['超アンチ重力バリア','アンチダメージウォール'],fav:true,slots:[s('同族・加撃',true),s('熱き友撃',true)]},
+    {name:'見本キャラB',kind:'コラボ',att:'水',hit:'貫通',type:'バランス',race:'亜人',abil:['アンチ重力バリア','アンチワープ'],slots:[s('同族・加撃',true),s('将命削り')]},
+    {name:'見本キャラC',kind:'恒常',att:'木',hit:'反射',type:'スピード',race:'神',abil:['アンチダメージウォール','アンチブロック'],slots:[s('撃種・加撃速',true),s('')]}].map(cleanChar);save();render()},
+  export:()=>exportBackup(),
+  copyp:()=>copy(PROMPT,'#imp'),
+  imp:()=>{try{const list=parseJSON($('#imp').value).chars.filter(c=>c&&typeof c==='object').map(c=>cleanChar({...c,id:''}));if(!list.length)throw 0;S.chars.unshift(...list);save();tab='sheet';F=newF();render();toast(list.length+'体を追加しました')}catch(e){toast('読み取れませんでした。{ から } まで全部貼ってください')}},
+  backup:()=>copy(JSON.stringify(S),'#bk'),
+  restore:el=>{let d;try{d=parseJSON($('#bk').value)}catch(e){toast('バックアップの文字を全部貼ってください');return}if(!confirmTap(el))return;S=cleanState(d);teamNo=0;save();render();toast('復元しました')},
+  wipe:el=>{if(!confirmTap(el))return;S=blank();teamNo=0;save();render();toast('削除しました')}
+};
+function refilter(){if(mode==='pick'){const y=dlg.scrollTop;dlg.innerHTML=pickHTML();dlg.scrollTop=y}else render()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)ACT[el.dataset.act](el)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const p=mode==='pick';(p?PF:F).q=e.target.value;$(p?'#plist':'#list').innerHTML=p?pickList():sheetList()}});
+document.addEventListener('change',async e=>{const id=e.target.id;
+  if(id==='ffruit'){(mode==='pick'?PF:F).fruit=e.target.value;refilter()}
+  if(id==='backupFile'&&e.target.files&&e.target.files[0]){try{const raw=await readFileText(e.target.files[0]);const d=parseJSON(raw);mergeImportedData(d)}catch(err){toast('ファイルを読み込めませんでした。正しい引き継ぎJSONか確認してください')}finally{e.target.value=''}}
+  if(id==='tsel'){teamNo=+e.target.value;render()}
+  if(id==='tname'){S.teams[teamNo].name=e.target.value.trim()||'編成'+(teamNo+1);save();render()}});
+document.addEventListener('toggle',e=>{if(e.target.id==='fbox')(mode==='pick'?PF:F).open=e.target.open},true);
+dlg.addEventListener('close',()=>{if(!dlg.open)mode=null});
+/* ダイアログ内の #q などが背面の同じidと重ならないようにする */
+const _open=openDlg;openDlg=(m,h)=>{if(m==='pick')$('#main').innerHTML='';_open(m,h)};
+dlg.addEventListener('close',render);
+load();render();
+</script>
+</body>
+</html>
